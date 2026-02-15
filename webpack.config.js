@@ -1,38 +1,50 @@
-var webpack = require('webpack');
-module.exports = {
-	entry:['./app/js/index.jsx'],
-	output:{
-		filename:'build.js',
-		path:__dirname + '/build'
-	},
-	module:{
-		loaders:[
-		{
-			test:/\.jsx$/,
-			include:__dirname + '/app/js',
-			loader:'babel'
-		},
-		{
-			test:/\.scss$/,
-			include:__dirname + '/app/style',
-			loader:'style!css!sass',
-		}
-		]
-	},
-	plugins: [
-		new webpack.DefinePlugin({
-			'process.env':{
-				'NODE_ENV':JSON.stringify('production'),
-			}
-		}),
-        new webpack.optimize.UglifyJsPlugin({
-            compress: {
-                warnings: false,
-            },
-            output: {
-                comments: false,
-            },
-        }),
-        new webpack.optimize.DedupePlugin(),
-	]
+const path = require('path');
+const MiniCssExtractPlugin = require('mini-css-extract-plugin');
+
+module.exports = (env, argv) => {
+  const isProduction = argv.mode === 'production';
+
+  return {
+    entry: ['./app/js/index.jsx'],
+    output: {
+      filename: 'build.js',
+      path: path.resolve(__dirname, 'build'),
+      clean: isProduction,
+    },
+    module: {
+      rules: [
+        {
+          test: /\.jsx?$/,
+          include: path.resolve(__dirname, 'app/js'),
+          loader: 'babel-loader',
+        },
+        {
+          test: /\.scss$/,
+          include: path.resolve(__dirname, 'app/style'),
+          use: [
+            isProduction ? MiniCssExtractPlugin.loader : 'style-loader',
+            'css-loader',
+            'sass-loader',
+          ],
+        },
+      ],
+    },
+    resolve: {
+      extensions: ['.js', '.jsx'],
+    },
+    plugins: [
+      new MiniCssExtractPlugin({
+        filename: 'style.css',
+      }),
+    ],
+    devServer: {
+      static: {
+        directory: path.resolve(__dirname, 'build'),
+      },
+      port: 3000,
+      hot: true,
+      open: true,
+    },
+    devtool: isProduction ? false : 'source-map',
+  };
 };
